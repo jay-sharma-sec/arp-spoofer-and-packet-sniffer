@@ -1,0 +1,581 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600&display=swap');
+:root {
+  --c-bg: #0d0f12;
+  --c-surface: #13161b;
+  --c-border: rgba(255,255,255,0.07);
+  --c-border2: rgba(255,255,255,0.12);
+  --c-text: #e2e4e9;
+  --c-muted: #6b7280;
+  --c-green: #22c55e;
+  --c-red: #ef4444;
+  --c-amber: #f59e0b;
+  --c-blue: #3b82f6;
+  --c-teal: #14b8a6;
+  --c-cyan: #06b6d4;
+  --c-purple: #a855f7;
+  --c-mono: 'JetBrains Mono', monospace;
+  --c-sans: 'DM Sans', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body, html { background: var(--c-bg); color: var(--c-text); font-family: var(--c-sans); }
+.root { background: var(--c-bg); min-height: 100vh; padding: 0; }
+.topbar {
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+  padding: 10px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; }
+.logo { display: flex; align-items: center; gap: 8px; }
+.logo-icon {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: white; font-weight: 700; font-family: var(--c-mono);
+}
+.logo-text { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: #c8d0e0; font-family: var(--c-mono); }
+.status-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-family: var(--c-mono);
+  padding: 3px 9px; border-radius: 12px;
+  border: 1px solid rgba(34,197,94,0.3);
+  background: rgba(34,197,94,0.08);
+  color: var(--c-green);
+}
+.pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--c-green); animation: pulse 1.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.85)} }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.iface-badge {
+  font-size: 11px; font-family: var(--c-mono);
+  padding: 3px 9px; border-radius: 6px;
+  background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.25);
+  color: var(--c-blue);
+}
+.stop-btn {
+  font-size: 11px; font-family: var(--c-mono);
+  padding: 4px 12px; border-radius: 6px; cursor: pointer;
+  background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+  color: var(--c-red); transition: all .18s;
+}
+.stop-btn:hover { background: rgba(239,68,68,0.2); }
+.body { display: grid; grid-template-columns: 1fr 300px; height: calc(100vh - 50px); gap: 0; }
+.main { display: flex; flex-direction: column; overflow: hidden; }
+/* Stat strip */
+.stat-strip {
+  display: grid; grid-template-columns: repeat(6,1fr);
+  background: var(--c-surface); border-bottom: 1px solid var(--c-border);
+  padding: 0;
+}
+.stat-cell {
+  padding: 10px 12px; border-right: 1px solid var(--c-border);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.stat-label { font-size: 10px; font-family: var(--c-mono); color: var(--c-muted); text-transform: uppercase; letter-spacing: .08em; }
+.stat-value { font-size: 18px; font-weight: 600; font-family: var(--c-mono); color: var(--c-text); transition: color .3s; }
+.stat-sub { font-size: 10px; color: var(--c-muted); font-family: var(--c-mono); }
+/* Filter bar */
+.filter-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; background: var(--c-surface); border-bottom: 1px solid var(--c-border);
+}
+.filter-btn {
+  font-size: 11px; font-family: var(--c-mono); padding: 4px 10px;
+  border-radius: 5px; border: 1px solid var(--c-border2);
+  background: transparent; color: var(--c-muted); cursor: pointer; transition: all .15s;
+}
+.filter-btn:hover { color: var(--c-text); border-color: rgba(255,255,255,.2); }
+.filter-btn.active { background: rgba(255,255,255,.07); color: var(--c-text); border-color: rgba(255,255,255,.2); }
+.filter-sep { flex: 1; }
+.bpf-input {
+  font-size: 11px; font-family: var(--c-mono); padding: 4px 10px;
+  border-radius: 5px; border: 1px solid var(--c-border2);
+  background: rgba(255,255,255,.04); color: var(--c-cyan); outline: none; width: 160px;
+}
+/* Packet log */
+.pkt-log {
+  flex: 1; overflow-y: auto; font-family: var(--c-mono); font-size: 11.5px;
+  background: #0a0c0f;
+  scrollbar-width: thin; scrollbar-color: #2a2d35 transparent;
+}
+.pkt-log::-webkit-scrollbar { width: 5px; }
+.pkt-log::-webkit-scrollbar-thumb { background: #2a2d35; border-radius: 3px; }
+.pkt-row {
+  display: grid; grid-template-columns: 100px 28px 130px 20px 130px 80px 1fr;
+  align-items: center; gap: 6px;
+  padding: 4px 12px; border-bottom: 1px solid rgba(255,255,255,.025);
+  animation: fadeIn .25s ease; cursor: default; transition: background .1s;
+}
+.pkt-row:hover { background: rgba(255,255,255,.03); }
+@keyframes fadeIn { from{opacity:0;transform:translateY(-2px)} to{opacity:1;transform:none} }
+.pkt-row.alert-row { background: rgba(239,68,68,.08) !important; animation: alertFlash .6s ease; }
+@keyframes alertFlash { 0%{background:rgba(239,68,68,.25)} 100%{background:rgba(239,68,68,.08)} }
+.tag {
+  font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 700; text-align:center;
+  letter-spacing:.04em; display: inline-block;
+}
+.tag-arp { background: rgba(168,85,247,.18); color: var(--c-purple); border: 1px solid rgba(168,85,247,.3); }
+.tag-tcp { background: rgba(59,130,246,.15); color: var(--c-blue); border: 1px solid rgba(59,130,246,.3); }
+.tag-udp { background: rgba(20,184,166,.15); color: var(--c-teal); border: 1px solid rgba(20,184,166,.3); }
+.tag-dns { background: rgba(245,158,11,.15); color: var(--c-amber); border: 1px solid rgba(245,158,11,.3); }
+.tag-icmp { background: rgba(6,182,212,.15); color: var(--c-cyan); border: 1px solid rgba(6,182,212,.3); }
+.tag-http { background: rgba(34,197,94,.15); color: var(--c-green); border: 1px solid rgba(34,197,94,.3); }
+.tag-other { background: rgba(107,114,128,.12); color: var(--c-muted); border: 1px solid rgba(107,114,128,.25); }
+.arr { color: var(--c-muted); font-size: 10px; }
+.ip { color: #c8d4ef; }
+.ip.alert { color: var(--c-red); }
+.info-col { color: var(--c-muted); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-col { color: #424960; font-size: 10px; }
+/* Alert badge */
+.alert-inline {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10px; color: var(--c-red); background: rgba(239,68,68,.12);
+  border: 1px solid rgba(239,68,68,.3); border-radius: 4px; padding: 1px 6px;
+}
+/* Right panel */
+.sidebar {
+  background: var(--c-surface); border-left: 1px solid var(--c-border);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.sidebar-tab-bar {
+  display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--c-border);
+}
+.s-tab {
+  padding: 9px; text-align: center; font-size: 11px; font-family: var(--c-mono);
+  color: var(--c-muted); cursor: pointer; border-bottom: 2px solid transparent;
+  transition: all .15s;
+}
+.s-tab.active { color: var(--c-text); border-bottom-color: var(--c-blue); }
+.sidebar-pane { flex: 1; overflow-y: auto; padding: 10px; }
+/* ARP table */
+.arp-entry {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px; border-radius: 5px; margin-bottom: 4px;
+  background: rgba(255,255,255,.03); border: 1px solid var(--c-border);
+}
+.arp-entry.spoofed { border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.07); }
+.arp-ip { font-size: 11px; font-family: var(--c-mono); color: var(--c-blue); }
+.arp-mac { font-size: 10px; font-family: var(--c-mono); color: var(--c-muted); margin-top: 1px; }
+.arp-badge { font-size: 9px; padding: 2px 6px; border-radius: 3px; font-family: var(--c-mono); }
+.arp-ok { background: rgba(34,197,94,.12); color: var(--c-green); }
+.arp-warn { background: rgba(239,68,68,.15); color: var(--c-red); }
+/* Alert list */
+.alert-card {
+  padding: 8px 10px; border-radius: 5px; margin-bottom: 6px;
+  background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.3);
+}
+.alert-ts { font-size: 9.5px; font-family: var(--c-mono); color: var(--c-muted); margin-bottom: 3px; }
+.alert-msg { font-size: 11px; font-family: var(--c-mono); color: var(--c-red); line-height: 1.5; }
+/* Mini chart */
+.mini-chart {
+  height: 50px; margin: 10px 0;
+  display: flex; align-items: flex-end; gap: 2px;
+}
+.bar { background: rgba(59,130,246,.5); border-radius: 2px 2px 0 0; min-width: 6px; transition: height .4s ease; }
+.section-hdr {
+  font-size: 10px; font-family: var(--c-mono); text-transform: uppercase;
+  letter-spacing: .08em; color: var(--c-muted); margin: 10px 0 6px;
+}
+/* Proto donut */
+.donut-wrap { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
+.donut { position: relative; width: 70px; height: 70px; }
+.donut svg { transform: rotate(-90deg); }
+.donut-center {
+  position: absolute; inset: 0; display: flex;
+  align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 600; font-family: var(--c-mono); color: var(--c-text);
+}
+.legend { display: flex; flex-direction: column; gap: 4px; }
+.legend-row { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-family: var(--c-mono); }
+.legend-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.pps-graph {
+  display: grid; grid-template-columns: repeat(30,1fr); gap: 1px;
+  height: 32px; align-items: flex-end; margin-top: 2px;
+}
+.pps-bar { background: rgba(59,130,246,.4); border-radius: 1px 1px 0 0; min-height: 2px; }
+.empty-state { color: var(--c-muted); font-size: 11px; font-family: var(--c-mono); text-align: center; padding: 20px 0; }
+</style>
+<h2 class="sr-only" style="position:absolute;left:-9999px">Advanced Packet Sniffer and ARP Spoofing Detector dashboard — live capture UI</h2>
+<div class="root">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo">
+        <div class="logo-icon">⬡</div>
+        <div class="logo-text">ARPSCAN v1.0</div>
+      </div>
+      <div class="status-pill"><div class="pulse"></div><span id="status-txt">CAPTURING</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="iface-badge">eth0</div>
+      <div class="iface-badge" id="clock-badge">00:00:00</div>
+      <button class="stop-btn" onclick="toggleCapture()">⏸ PAUSE</button>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="main">
+      <!-- Stat strip -->
+      <div class="stat-strip">
+        <div class="stat-cell">
+          <div class="stat-label">Total Pkts</div>
+          <div class="stat-value" id="s-total">0</div>
+          <div class="stat-sub" id="s-pps">0 pkt/s</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">ARP</div>
+          <div class="stat-value" id="s-arp" style="color:var(--c-purple)">0</div>
+          <div class="stat-sub">replies+req</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">TCP/UDP</div>
+          <div class="stat-value" id="s-tcpudp" style="color:var(--c-blue)">0</div>
+          <div class="stat-sub">combined</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">DNS</div>
+          <div class="stat-value" id="s-dns" style="color:var(--c-amber)">0</div>
+          <div class="stat-sub">queries+ans</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">ARP Alerts</div>
+          <div class="stat-value" id="s-alerts" style="color:var(--c-red)">0</div>
+          <div class="stat-sub">spoofing det.</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Hosts</div>
+          <div class="stat-value" id="s-hosts" style="color:var(--c-teal)">0</div>
+          <div class="stat-sub">unique IPs</div>
+        </div>
+      </div>
+
+      <!-- Filter bar -->
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="setFilter('all',this)">ALL</button>
+        <button class="filter-btn" onclick="setFilter('ARP',this)">ARP</button>
+        <button class="filter-btn" onclick="setFilter('TCP',this)">TCP</button>
+        <button class="filter-btn" onclick="setFilter('UDP',this)">UDP</button>
+        <button class="filter-btn" onclick="setFilter('DNS',this)">DNS</button>
+        <button class="filter-btn" onclick="setFilter('ICMP',this)">ICMP</button>
+        <button class="filter-btn" onclick="setFilter('ALERT',this)" style="color:var(--c-red)">⚠ ALERTS</button>
+        <div class="filter-sep"></div>
+        <span style="font-size:10px;color:var(--c-muted);font-family:var(--c-mono)">BPF:</span>
+        <input class="bpf-input" placeholder="arp or port 80" value="" id="bpf-input">
+        <button class="filter-btn" onclick="triggerSpoof()">▶ Sim Spoof</button>
+        <button class="filter-btn" onclick="clearLog()">⌫ Clear</button>
+      </div>
+
+      <!-- Packet log -->
+      <div class="pkt-log" id="pkt-log">
+        <div style="padding:8px 12px;color:#2a3040;font-size:10.5px;font-family:var(--c-mono);border-bottom:1px solid rgba(255,255,255,.025)">
+          <span style="color:#424960;margin-right:16px">TIMESTAMP</span>
+          <span style="margin-right:8px">PROTO</span>
+          <span style="color:#424960;margin-right:12px"> </span>
+          <span>SRC</span>
+          <span style="margin:0 16px"> </span>
+          <span>DST</span>
+          <span style="margin-left:32px">INFO</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-tab-bar">
+        <div class="s-tab active" id="tab-arp" onclick="switchTab('arp')">ARP TABLE</div>
+        <div class="s-tab" id="tab-alerts" onclick="switchTab('alerts')">ALERTS</div>
+      </div>
+      <div class="sidebar-pane" id="pane-arp">
+        <div class="section-hdr">Packets/sec (30s)</div>
+        <div class="pps-graph" id="pps-graph"></div>
+        <div class="section-hdr" style="margin-top:14px">Protocol mix</div>
+        <div class="donut-wrap" id="donut-wrap">
+          <div class="donut"><svg width="70" height="70" id="donut-svg"></svg><div class="donut-center" id="donut-total">0</div></div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="section-hdr">IP / MAC bindings</div>
+        <div id="arp-entries"><div class="empty-state">Waiting for ARP traffic…</div></div>
+      </div>
+      <div class="sidebar-pane" id="pane-alerts" style="display:none">
+        <div class="section-hdr">Spoofing Detections</div>
+        <div id="alert-list"><div class="empty-state">No alerts yet — network looks clean.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PROTOS = ['ARP','TCP','UDP','DNS','ICMP','HTTP','OTHER'];
+const COLORS = {ARP:'var(--c-purple)',TCP:'var(--c-blue)',UDP:'var(--c-teal)',DNS:'var(--c-amber)',ICMP:'var(--c-cyan)',HTTP:'var(--c-green)',OTHER:'var(--c-muted)'};
+const STROKE = {ARP:'#a855f7',TCP:'#3b82f6',UDP:'#14b8a6',DNS:'#f59e0b',ICMP:'#06b6d4',HTTP:'#22c55e',OTHER:'#6b7280'};
+
+let state = {
+  total:0, arp:0, tcp:0, udp:0, dns:0, icmp:0, http:0, other:0,
+  alerts:0, running:true, filter:'all',
+  arpTable:{}, arpAlerts:[], uniqueIPs: new Set(),
+  ppsHistory: Array(30).fill(0), lastSecTotal:0, lastSecTime:Date.now(),
+  packets:[], startTime:Date.now()
+};
+
+const IPS = ['192.168.1.1','192.168.1.10','192.168.1.23','192.168.1.45','10.0.0.1','10.0.0.5','172.16.0.2','192.168.2.100'];
+const MACS = ['aa:bb:cc:11:22:33','de:ad:be:ef:00:01','11:22:33:44:55:66','aa:11:bb:22:cc:33','ff:00:aa:bb:11:22','00:1a:2b:3c:4d:5e'];
+const DOMAINS = ['google.com','cloudflare.com','github.com','api.example.com','dns.local'];
+
+function randIP(){ return IPS[Math.floor(Math.random()*IPS.length)]; }
+function randMAC(){ return MACS[Math.floor(Math.random()*MACS.length)]; }
+function randPort(){ return Math.floor(Math.random()*60000+1024); }
+function now(){ return new Date().toISOString().slice(11,23); }
+
+function makePacket(){
+  const r = Math.random();
+  const src = randIP(), dst = randIP();
+  if(r<.18) return {proto:'ARP', src, dst, mac:randMAC(), info:`who has ${dst}? tell ${src}`, isAlert:false};
+  if(r<.32) return {proto:'DNS', src, dst, info:`Q ${DOMAINS[Math.floor(Math.random()*DOMAINS.length)]}`, isAlert:false};
+  if(r<.46) return {proto:'TCP', src:`${src}:${randPort()}`, dst:`${dst}:${[80,443,8080,22,3306][Math.floor(Math.random()*5)]}`, info:`[SYN] seq=0`, isAlert:false};
+  if(r<.60) return {proto:'UDP', src:`${src}:${randPort()}`, dst:`${dst}:${randPort()}`, info:`len=64`, isAlert:false};
+  if(r<.65) return {proto:'ICMP', src, dst, info:`Echo Request type=8`, isAlert:false};
+  if(r<.72) return {proto:'HTTP', src:`${src}:${randPort()}`, dst:`${dst}:80`, info:`GET /api/v1/data HTTP/1.1`, isAlert:false};
+  return {proto:'OTHER', src, dst, info:`Unknown layer-3 protocol`, isAlert:false};
+}
+
+function processPacket(pkt, alert){
+  if(!state.running) return;
+  state.total++;
+  const p = pkt.proto;
+  if(p==='ARP') state.arp++;
+  else if(p==='TCP') state.tcp++;
+  else if(p==='UDP') state.udp++;
+  else if(p==='DNS') state.dns++;
+  else if(p==='ICMP') state.icmp++;
+  else if(p==='HTTP') state.http++;
+  else state.other++;
+
+  const rawSrc = pkt.src.split(':')[0];
+  state.uniqueIPs.add(rawSrc);
+
+  if(p==='ARP'){
+    const ip = pkt.dst || pkt.src;
+    const mac = pkt.mac;
+    if(state.arpTable[ip] && state.arpTable[ip]!==mac){
+      const alertObj = {
+        time:now(), ip, oldMac:state.arpTable[ip], newMac:mac,
+        msg:`IP ${ip} MAC changed: ${state.arpTable[ip]} → ${mac}`
+      };
+      state.arpAlerts.push(alertObj);
+      state.alerts++;
+      pkt.isAlert = true;
+      renderAlerts();
+      document.getElementById('tab-alerts').style.color='var(--c-red)';
+    }
+    state.arpTable[ip] = mac;
+    renderARPTable();
+  }
+
+  state.packets.unshift({...pkt, ts:now(), isAlert:pkt.isAlert});
+  if(state.packets.length>300) state.packets.pop();
+
+  renderLog();
+  updateStats();
+  updateDonut();
+}
+
+function renderLog(){
+  const log = document.getElementById('pkt-log');
+  const rows = log.querySelectorAll('.pkt-row');
+  // Remove oldest if >120 DOM rows
+  if(rows.length>120) rows[rows.length-1].remove();
+
+  const visible = state.filter==='all'
+    ? state.packets
+    : state.filter==='ALERT'
+      ? state.packets.filter(p=>p.isAlert)
+      : state.packets.filter(p=>p.proto===state.filter);
+  if(!visible.length) return;
+  const p = visible[0];
+  const el = document.createElement('div');
+  el.className = 'pkt-row' + (p.isAlert?' alert-row':'');
+  el.innerHTML = `
+    <span class="ts-col">${p.ts}</span>
+    <span class="tag tag-${p.proto.toLowerCase()}">${p.proto}</span>
+    <span class="ip${p.isAlert?' alert':''}">${p.src}</span>
+    <span class="arr">→</span>
+    <span class="ip${p.isAlert?' alert':''}">${p.dst}</span>
+    <span></span>
+    <span class="info-col">${p.isAlert?'<span class="alert-inline">⚠ SPOOF</span> ':''}${p.info}</span>
+  `;
+  const header = log.querySelector('div:first-child');
+  log.insertBefore(el, header.nextSibling);
+}
+
+function updateStats(){
+  document.getElementById('s-total').textContent=state.total;
+  document.getElementById('s-arp').textContent=state.arp;
+  document.getElementById('s-tcpudp').textContent=state.tcp+state.udp;
+  document.getElementById('s-dns').textContent=state.dns;
+  document.getElementById('s-alerts').textContent=state.alerts;
+  document.getElementById('s-hosts').textContent=state.uniqueIPs.size;
+  // PPS
+  const now2=Date.now(), elapsed=(now2-state.lastSecTime)/1000;
+  if(elapsed>=1){
+    const pps=Math.round((state.total-state.lastSecTotal)/elapsed);
+    document.getElementById('s-pps').textContent=pps+' pkt/s';
+    state.ppsHistory.push(pps); state.ppsHistory.shift();
+    state.lastSecTotal=state.total; state.lastSecTime=now2;
+    renderPPS();
+  }
+  // clock
+  const elapsed2=Math.floor((Date.now()-state.startTime)/1000);
+  const h=String(Math.floor(elapsed2/3600)).padStart(2,'0');
+  const m=String(Math.floor((elapsed2%3600)/60)).padStart(2,'0');
+  const s=String(elapsed2%60).padStart(2,'0');
+  document.getElementById('clock-badge').textContent=`${h}:${m}:${s}`;
+}
+
+function renderPPS(){
+  const g=document.getElementById('pps-graph'); g.innerHTML='';
+  const mx=Math.max(...state.ppsHistory,1);
+  state.ppsHistory.forEach(v=>{
+    const b=document.createElement('div');
+    b.className='pps-bar';
+    b.style.height=Math.max(2,Math.round((v/mx)*32))+'px';
+    g.appendChild(b);
+  });
+}
+
+function renderARPTable(){
+  const el=document.getElementById('arp-entries');
+  el.innerHTML='';
+  const entries=Object.entries(state.arpTable);
+  if(!entries.length){el.innerHTML='<div class="empty-state">Waiting for ARP traffic…</div>';return;}
+  entries.forEach(([ip,mac])=>{
+    const spoofed=state.arpAlerts.some(a=>a.ip===ip);
+    const d=document.createElement('div');
+    d.className='arp-entry'+(spoofed?' spoofed':'');
+    d.innerHTML=`
+      <div><div class="arp-ip">${ip}</div><div class="arp-mac">${mac}</div></div>
+      <span class="arp-badge ${spoofed?'arp-warn':'arp-ok'}">${spoofed?'SPOOFED':'OK'}</span>
+    `;
+    el.appendChild(d);
+  });
+}
+
+function renderAlerts(){
+  const el=document.getElementById('alert-list');
+  if(!state.arpAlerts.length){el.innerHTML='<div class="empty-state">No alerts yet — network looks clean.</div>';return;}
+  el.innerHTML='';
+  [...state.arpAlerts].reverse().forEach(a=>{
+    const d=document.createElement('div');
+    d.className='alert-card';
+    d.innerHTML=`<div class="alert-ts">${a.time}</div><div class="alert-msg">⚠ ${a.msg}</div>`;
+    el.appendChild(d);
+  });
+}
+
+function updateDonut(){
+  const svg=document.getElementById('donut-svg');
+  const leg=document.getElementById('legend');
+  const cx=35,cy=35,r=28,stroke=7;
+  const total=state.total||1;
+  const data=[
+    {k:'ARP',v:state.arp},{k:'TCP',v:state.tcp},{k:'UDP',v:state.udp},
+    {k:'DNS',v:state.dns},{k:'ICMP',v:state.icmp},{k:'HTTP',v:state.http},{k:'OTHER',v:state.other}
+  ].filter(d=>d.v>0);
+  const circ=2*Math.PI*r;
+  let offset=0;
+  let paths='';
+  data.forEach(d=>{
+    const frac=d.v/total;
+    const len=frac*circ;
+    paths+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${STROKE[d.k]}" stroke-width="${stroke}" stroke-dasharray="${len} ${circ-len}" stroke-dashoffset="${-offset}" stroke-linecap="round"/>`;
+    offset+=len;
+  });
+  svg.innerHTML=paths;
+  document.getElementById('donut-total').textContent=state.total;
+  // Legend
+  leg.innerHTML=data.slice(0,5).map(d=>`
+    <div class="legend-row">
+      <div class="legend-dot" style="background:${STROKE[d.k]}"></div>
+      <span style="color:var(--c-muted)">${d.k}</span>
+      <span style="margin-left:auto;color:var(--c-text)">${Math.round(d.v/total*100)}%</span>
+    </div>
+  `).join('');
+}
+
+function setFilter(f, btn){
+  state.filter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const log=document.getElementById('pkt-log');
+  // re-render visible rows
+  const rows=log.querySelectorAll('.pkt-row'); rows.forEach(r=>r.remove());
+  const visible=f==='all'?state.packets:f==='ALERT'?state.packets.filter(p=>p.isAlert):state.packets.filter(p=>p.proto===f);
+  const header=log.querySelector('div:first-child');
+  visible.slice(0,80).reverse().forEach(p=>{
+    const el=document.createElement('div');
+    el.className='pkt-row'+(p.isAlert?' alert-row':'');
+    el.innerHTML=`
+      <span class="ts-col">${p.ts}</span>
+      <span class="tag tag-${p.proto.toLowerCase()}">${p.proto}</span>
+      <span class="ip${p.isAlert?' alert':''}">${p.src}</span>
+      <span class="arr">→</span>
+      <span class="ip${p.isAlert?' alert':''}">${p.dst}</span>
+      <span></span>
+      <span class="info-col">${p.isAlert?'<span class="alert-inline">⚠ SPOOF</span> ':''}${p.info}</span>
+    `;
+    log.insertBefore(el, header.nextSibling);
+  });
+}
+
+function switchTab(t){
+  document.getElementById('pane-arp').style.display=t==='arp'?'':'none';
+  document.getElementById('pane-alerts').style.display=t==='alerts'?'':'none';
+  document.getElementById('tab-arp').className='s-tab'+(t==='arp'?' active':'');
+  document.getElementById('tab-alerts').className='s-tab'+(t==='alerts'?' active':'');
+  if(t==='alerts') document.getElementById('tab-alerts').style.color='';
+}
+
+function toggleCapture(){
+  state.running=!state.running;
+  const btn=document.querySelector('.stop-btn');
+  const pill=document.getElementById('status-txt');
+  const dot=document.querySelector('.pulse');
+  if(state.running){btn.textContent='⏸ PAUSE';pill.textContent='CAPTURING';dot.style.background='var(--c-green)';}
+  else{btn.textContent='▶ RESUME';pill.textContent='PAUSED';dot.style.background='var(--c-amber)';}
+}
+
+function clearLog(){
+  state.packets=[];
+  const log=document.getElementById('pkt-log');
+  log.querySelectorAll('.pkt-row').forEach(r=>r.remove());
+}
+
+function triggerSpoof(){
+  const victimIP='192.168.1.1';
+  const legit=randMAC();
+  const spoofed=randMAC();
+  // First establish legit mapping
+  state.arpTable[victimIP]=legit;
+  // Then inject spoofed packet
+  processPacket({
+    proto:'ARP',src:victimIP,dst:victimIP,mac:spoofed,
+    info:`is-at ${spoofed} [SPOOFED]`,isAlert:false
+  });
+  switchTab('alerts');
+}
+
+// Simulation loop
+let interval=null;
+function tick(){
+  if(!state.running) return;
+  const burst=Math.random()<.3?2:1;
+  for(let i=0;i<burst;i++) processPacket(makePacket());
+}
+
+interval=setInterval(tick, 300);
+
+// Pre-seed some ARP entries
+setTimeout(()=>{
+  IPS.slice(0,4).forEach((ip,i)=>{state.arpTable[ip]=MACS[i];});
+  renderARPTable();
+},500);
+</script>

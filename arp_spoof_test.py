@@ -1,17 +1,9 @@
 #!/usr/bin/env python3
 """
-ARP Spoof Simulator — FOR TESTING & EDUCATION ONLY
+ARP Spoof Simulator
 ====================================================
 Sends crafted ARP replies to simulate a spoofing attack so you can
 verify your detector is working.
-
-ETHICAL NOTICE: Use ONLY in isolated lab networks you control.
-Never run against real networks without explicit permission.
-
-Usage:
-    sudo python arp_spoof_test.py --target-ip 192.168.1.10 \
-                                  --spoof-ip  192.168.1.1  \
-                                  --iface     eth0
 """
 
 import sys
